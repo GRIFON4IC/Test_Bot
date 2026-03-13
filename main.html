@@ -1,0 +1,1486 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>🐉 Dungeon Master</title>
+    
+    <!-- Telegram WebApp SDK -->
+    <script src="https://telegram.org/js/telegram-webapp.js"></script>
+    
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        :root {
+            --bg-dark: #0A0F1E;
+            --bg-card: #151F2E;
+            --bg-card-hover: #1E2A3A;
+            --text-primary: #FFFFFF;
+            --text-secondary: #8B9BB4;
+            --accent-primary: #3B82F6;
+            --accent-secondary: #8B5CF6;
+            --accent-success: #10B981;
+            --accent-danger: #EF4444;
+            --accent-warning: #F59E0B;
+            --border: #2A3748;
+            --shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        body {
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 16px;
+            padding-bottom: 80px;
+            font-size: 14px;
+        }
+
+        /* Контейнеры */
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border-radius: 24px;
+            padding: 20px;
+            margin-bottom: 16px;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+            transition: transform 0.2s;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+        }
+
+        /* Шапка */
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            background: var(--bg-card);
+            padding: 12px 16px;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+        }
+
+        .resources {
+            display: flex;
+            gap: 16px;
+        }
+
+        .resource {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 600;
+        }
+
+        .resource i.fa-coins { color: var(--accent-success); }
+        .resource i.fa-gem { color: var(--accent-secondary); }
+        .resource i.fa-bolt { color: var(--accent-warning); }
+
+        /* Кнопки */
+        .btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 14px 20px;
+            border-radius: 18px;
+            border: none;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            width: 100%;
+            background: var(--bg-card-hover);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            border: none;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, var(--accent-success), #059669);
+            border: none;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        /* Табы */
+        .tabs {
+            display: flex;
+            gap: 4px;
+            background: var(--bg-card);
+            padding: 4px;
+            border-radius: 20px;
+            margin-bottom: 20px;
+            border: 1px solid var(--border);
+        }
+
+        .tab {
+            flex: 1;
+            padding: 10px;
+            text-align: center;
+            border-radius: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            color: white;
+        }
+
+        /* Статистика */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin: 16px 0;
+        }
+
+        .stat-item {
+            background: var(--bg-card-hover);
+            padding: 12px 8px;
+            border-radius: 16px;
+            text-align: center;
+            border: 1px solid var(--border);
+        }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--accent-primary);
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        /* Прогресс бар */
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: var(--bg-card-hover);
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 8px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+            border-radius: 4px;
+            transition: width 0.3s;
+        }
+
+        /* Сетка предметов */
+        .items-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .item-card {
+            background: var(--bg-card-hover);
+            padding: 16px;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .item-card:hover {
+            transform: translateY(-2px);
+            border-color: var(--accent-primary);
+        }
+
+        .item-icon {
+            font-size: 32px;
+            margin-bottom: 8px;
+        }
+
+        .item-name {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .item-price {
+            color: var(--accent-success);
+            font-weight: 600;
+            font-size: 12px;
+        }
+
+        .item-gems {
+            color: var(--accent-secondary);
+            font-weight: 600;
+            font-size: 12px;
+        }
+
+        /* Боевой экран */
+        .battle-container {
+            text-align: center;
+        }
+
+        .battle-enemy {
+            font-size: 64px;
+            margin: 20px 0;
+            animation: bounce 1s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .battle-log {
+            background: var(--bg-card-hover);
+            padding: 16px;
+            border-radius: 16px;
+            max-height: 150px;
+            overflow-y: auto;
+            margin: 20px 0;
+            text-align: left;
+            font-family: monospace;
+        }
+
+        .battle-log p {
+            margin: 4px 0;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .crit {
+            color: var(--accent-warning);
+            font-weight: bold;
+        }
+
+        /* Нижняя навигация */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--bg-card);
+            padding: 8px 16px;
+            display: flex;
+            justify-content: space-around;
+            border-top: 1px solid var(--border);
+            backdrop-filter: blur(10px);
+            z-index: 100;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            color: var(--text-secondary);
+            font-size: 11px;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 12px;
+            transition: all 0.2s;
+        }
+
+        .nav-item i {
+            font-size: 20px;
+        }
+
+        .nav-item.active {
+            color: var(--accent-primary);
+            background: var(--bg-card-hover);
+        }
+
+        /* Модальные окна */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(5px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--bg-card);
+            border-radius: 32px;
+            padding: 24px;
+            max-width: 400px;
+            width: 100%;
+            max-height: 80vh;
+            overflow-y: auto;
+            border: 1px solid var(--border);
+            animation: slideUp 0.3s;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        /* Уведомления */
+        .toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--bg-card);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 100px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--accent-primary);
+            z-index: 2000;
+            animation: slideDown 0.3s;
+            max-width: 90%;
+            text-align: center;
+        }
+
+        @keyframes slideDown {
+            from { transform: translate(-50%, -100px); opacity: 0; }
+            to { transform: translate(-50%, 0); opacity: 1; }
+        }
+
+        /* Загрузка */
+        .loader {
+            width: 40px;
+            height: 40px;
+            border: 3px solid var(--border);
+            border-top-color: var(--accent-primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Утилиты */
+        .text-center { text-align: center; }
+        .mt-2 { margin-top: 8px; }
+        .mt-4 { margin-top: 16px; }
+        .mb-2 { margin-bottom: 8px; }
+        .mb-4 { margin-bottom: 16px; }
+        .flex { display: flex; align-items: center; gap: 8px; }
+        .flex-between { display: flex; align-items: center; justify-content: space-between; }
+        .gap-2 { gap: 8px; }
+    </style>
+</head>
+<body>
+    <div class="container" id="app">
+        <!-- Загрузка -->
+        <div id="loading" class="text-center" style="padding: 50px 0;">
+            <div class="loader"></div>
+            <h3 class="mt-4">🐉 Загрузка Dungeon Master...</h3>
+        </div>
+
+        <!-- Основной контент (скрыт до загрузки) -->
+        <div id="main-content" style="display: none;">
+            <!-- Шапка с ресурсами -->
+            <div class="header">
+                <div class="flex">
+                    <i class="fas fa-user-circle" style="font-size: 24px;"></i>
+                    <span id="player-name">Герой</span>
+                </div>
+                <div class="resources">
+                    <div class="resource">
+                        <i class="fas fa-coins"></i>
+                        <span id="gold">0</span>
+                    </div>
+                    <div class="resource">
+                        <i class="fas fa-gem"></i>
+                        <span id="gems">0</span>
+                    </div>
+                    <div class="resource">
+                        <i class="fas fa-bolt"></i>
+                        <span id="energy">0/0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Табы -->
+            <div class="tabs">
+                <div class="tab active" onclick="switchTab('profile')">👤 Профиль</div>
+                <div class="tab" onclick="switchTab('dungeons')">🗺️ Данжи</div>
+                <div class="tab" onclick="switchTab('shop')">🛒 Магазин</div>
+                <div class="tab" onclick="switchTab('pvp')">⚔️ PvP</div>
+            </div>
+
+            <!-- Профиль -->
+            <div id="profile-tab" class="tab-content">
+                <div class="card">
+                    <div class="flex-between mb-2">
+                        <h3><span id="player-class-emoji">⚔️</span> <span id="player-class">Воин</span></h3>
+                        <span id="player-vip" class="text-warning" style="display: none;">👑 VIP</span>
+                    </div>
+
+                    <div class="flex-between mb-2">
+                        <span>Уровень <span id="player-level">1</span></span>
+                        <span id="player-title">🌱 Новичок</span>
+                    </div>
+
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="xp-progress" style="width: 0%"></div>
+                    </div>
+
+                    <div class="flex-between mb-4">
+                        <span id="xp-current">0</span>
+                        <span id="xp-needed">100</span>
+                    </div>
+
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <div class="stat-value" id="player-hp">100</div>
+                            <div class="stat-label">❤️ HP</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="player-atk">10</div>
+                            <div class="stat-label">⚔️ ATK</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="player-def">5</div>
+                            <div class="stat-label">🛡️ DEF</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="player-crit">5%</div>
+                            <div class="stat-label">🎯 CRIT</div>
+                        </div>
+                    </div>
+
+                    <div class="btn-group">
+                        <button class="btn" onclick="healPlayer()">
+                            <i class="fas fa-heart" style="color: #EF4444;"></i>
+                            Лечиться (10💰)
+                        </button>
+                        <button class="btn" onclick="buyEnergy()">
+                            <i class="fas fa-bolt" style="color: #F59E0B;"></i>
+                            Энергия (3💎)
+                        </button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h4 class="mb-2">📊 Статистика</h4>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <div class="stat-value" id="player-wins">0</div>
+                            <div class="stat-label">🏆 Победы</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="player-losses">0</div>
+                            <div class="stat-label">💀 Поражения</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="player-bosses">0</div>
+                            <div class="stat-label">👑 Боссы</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="player-dungeons">0</div>
+                            <div class="stat-label">🗺️ Данжи</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="flex-between mb-2">
+                        <h4>🎽 Экипировка</h4>
+                        <span class="text-secondary" onclick="openInventory()" style="cursor: pointer;">Все →</span>
+                    </div>
+                    <div class="items-grid" id="equipment-preview">
+                        <!-- JS заполнит -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Подземелья -->
+            <div id="dungeons-tab" class="tab-content" style="display: none;">
+                <div class="card" id="dungeons-list">
+                    <!-- JS заполнит -->
+                </div>
+
+                <!-- Экран боя -->
+                <div id="battle-screen" class="card" style="display: none;">
+                    <div class="battle-container">
+                        <div class="battle-enemy" id="battle-enemy-icon">👾</div>
+                        <h3 id="battle-enemy-name">Враг</h3>
+
+                        <div class="flex-between mb-1">
+                            <span>❤️ <span id="battle-enemy-hp">100</span></span>
+                            <span>⚔️ <span id="battle-enemy-atk">10</span></span>
+                        </div>
+                        <div class="progress-bar mb-4">
+                            <div class="progress-fill" id="battle-enemy-hp-bar" style="width: 100%"></div>
+                        </div>
+
+                        <div class="flex-between mb-1">
+                            <span>❤️ <span id="battle-player-hp">100</span></span>
+                            <span>⚔️ <span id="battle-player-atk">10</span></span>
+                        </div>
+                        <div class="progress-bar mb-4">
+                            <div class="progress-fill" id="battle-player-hp-bar" style="width: 100%"></div>
+                        </div>
+
+                        <div class="battle-log" id="battle-log"></div>
+
+                        <div class="btn-group">
+                            <button class="btn btn-primary" onclick="battleAttack()">
+                                <i class="fas fa-fist-raised"></i> Атака
+                            </button>
+                            <button class="btn" onclick="battleRun()">
+                                <i class="fas fa-running"></i> Бежать
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Магазин -->
+            <div id="shop-tab" class="tab-content" style="display: none;">
+                <div class="card">
+                    <div class="tabs" style="margin-bottom: 16px;">
+                        <div class="tab active" onclick="switchShopTab('gold')">💰 Золото</div>
+                        <div class="tab" onclick="switchShopTab('gems')">💎 Гемы</div>
+                    </div>
+
+                    <div id="shop-gold-items" class="items-grid">
+                        <!-- JS заполнит -->
+                    </div>
+
+                    <div id="shop-gems-items" class="items-grid" style="display: none;">
+                        <!-- JS заполнит -->
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h4 class="mb-2">🎁 Сундуки</h4>
+                    <div class="items-grid">
+                        <div class="item-card" onclick="openChest('bronze')">
+                            <div class="item-icon">🟫</div>
+                            <div class="item-name">Бронзовый</div>
+                            <div class="item-gems">5💎</div>
+                        </div>
+                        <div class="item-card" onclick="openChest('silver')">
+                            <div class="item-icon">⬜</div>
+                            <div class="item-name">Серебряный</div>
+                            <div class="item-gems">15💎</div>
+                        </div>
+                        <div class="item-card" onclick="openChest('golden')">
+                            <div class="item-icon">🟨</div>
+                            <div class="item-name">Золотой</div>
+                            <div class="item-gems">35💎</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PvP -->
+            <div id="pvp-tab" class="tab-content" style="display: none;">
+                <div class="card text-center">
+                    <div style="font-size: 64px; margin: 20px 0;">🏟️</div>
+                    <h3>PvP Арена</h3>
+                    <p class="text-secondary mb-4">Сразитесь с другими игроками</p>
+
+                    <div class="stats-grid" style="margin-bottom: 20px;">
+                        <div class="stat-item">
+                            <div class="stat-value" id="pvp-wins">0</div>
+                            <div class="stat-label">Победы</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="pvp-losses">0</div>
+                            <div class="stat-label">Поражения</div>
+                        </div>
+                    </div>
+
+                    <button class="btn btn-primary" onclick="startPvP()">
+                        <i class="fas fa-sword"></i> Найти соперника (2⚡)
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Нижняя навигация -->
+        <div class="bottom-nav">
+            <div class="nav-item active" onclick="switchTab('profile')">
+                <i class="fas fa-user"></i>
+                <span>Профиль</span>
+            </div>
+            <div class="nav-item" onclick="switchTab('dungeons')">
+                <i class="fas fa-skull"></i>
+                <span>Данжи</span>
+            </div>
+            <div class="nav-item" onclick="openWheel()">
+                <i class="fas fa-cog"></i>
+                <span>Колесо</span>
+            </div>
+            <div class="nav-item" onclick="switchTab('shop')">
+                <i class="fas fa-store"></i>
+                <span>Магазин</span>
+            </div>
+            <div class="nav-item" onclick="openMenu()">
+                <i class="fas fa-bars"></i>
+                <span>Меню</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно: Колесо фортуны -->
+    <div class="modal" id="wheel-modal">
+        <div class="modal-content text-center">
+            <h3 class="mb-4">🎡 Колесо Фортуны</h3>
+            
+            <div style="font-size: 64px; margin: 20px 0;" id="wheel-animation">🎡</div>
+            
+            <div class="flex-between mb-4">
+                <span>🎟️ Вращений: <span id="wheel-spins">0</span></span>
+                <span>⏰ Бесплатно: <span id="wheel-free">✅</span></span>
+            </div>
+
+            <div class="btn-group">
+                <button class="btn" onclick="spinWheel('free')" id="wheel-free-btn">
+                    🎡 Бесплатно
+                </button>
+                <button class="btn btn-primary" onclick="spinWheel('gems')">
+                    💎 За 5 гемов
+                </button>
+            </div>
+
+            <button class="btn mt-4" onclick="closeModal('wheel-modal')">
+                <i class="fas fa-times"></i> Закрыть
+            </button>
+        </div>
+    </div>
+
+    <!-- Модальное окно: Меню -->
+    <div class="modal" id="menu-modal">
+        <div class="modal-content">
+            <h3 class="mb-4">📋 Меню</h3>
+            
+            <div class="items-grid">
+                <div class="item-card" onclick="closeModal('menu-modal'); showSection('inventory')">
+                    <div class="item-icon">📦</div>
+                    <div class="item-name">Инвентарь</div>
+                </div>
+                <div class="item-card" onclick="closeModal('menu-modal'); showSection('craft')">
+                    <div class="item-icon">🔨</div>
+                    <div class="item-name">Крафт</div>
+                </div>
+                <div class="item-card" onclick="closeModal('menu-modal'); showSection('achievements')">
+                    <div class="item-icon">🏆</div>
+                    <div class="item-name">Достижения</div>
+                </div>
+                <div class="item-card" onclick="closeModal('menu-modal'); showSection('expeditions')">
+                    <div class="item-icon">🎯</div>
+                    <div class="item-name">Экспедиции</div>
+                </div>
+                <div class="item-card" onclick="closeModal('menu-modal'); showSection('daily')">
+                    <div class="item-icon">🎁</div>
+                    <div class="item-name">Ежедневная</div>
+                </div>
+                <div class="item-card" onclick="closeModal('menu-modal'); showSection('referral')">
+                    <div class="item-icon">🔗</div>
+                    <div class="item-name">Рефералы</div>
+                </div>
+                <div class="item-card" onclick="closeModal('menu-modal'); showSection('leaderboard')">
+                    <div class="item-icon">📊</div>
+                    <div class="item-name">Рейтинг</div>
+                </div>
+                <div class="item-card" onclick="closeModal('menu-modal'); showSection('donate')">
+                    <div class="item-icon">💳</div>
+                    <div class="item-name">Донат</div>
+                </div>
+            </div>
+
+            <button class="btn mt-4" onclick="closeModal('menu-modal')">
+                <i class="fas fa-times"></i> Закрыть
+            </button>
+        </div>
+    </div>
+
+    <!-- Модальное окно: Донат -->
+    <div class="modal" id="donate-modal">
+        <div class="modal-content">
+            <h3 class="mb-4">💳 Донат-магазин</h3>
+            
+            <div class="items-grid" id="donate-items">
+                <!-- JS заполнит -->
+            </div>
+
+            <button class="btn mt-4" onclick="closeModal('donate-modal')">
+                <i class="fas fa-times"></i> Закрыть
+            </button>
+        </div>
+    </div>
+
+    <!-- Уведомления -->
+    <div id="toast" class="toast" style="display: none;"></div>
+
+    <script>
+        // ==================== ИНИЦИАЛИЗАЦИЯ ====================
+        const tg = window.Telegram?.WebApp;
+        let userData = null;
+        let currentBattle = null;
+        let tgUser = null;
+
+        // Получаем ID пользователя из URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const userId = urlParams.get('user');
+
+        // Товары
+        const SHOP_ITEMS = {
+            hp_potion: { name: '❤️ Зелье здоровья', price: 30, icon: '🧪', desc: '+50 HP' },
+            big_hp_potion: { name: '💖 Большое зелье', price: 80, icon: '🧪', desc: '+150 HP' },
+            atk_scroll: { name: '📜 Свиток силы', price: 100, icon: '📜', desc: '+5 ATK (3 боя)' },
+            iron_sword: { name: '⚔️ Железный меч', price: 200, icon: '⚔️', desc: '+3 ATK' },
+            steel_sword: { name: '⚔️ Стальной меч', price: 500, icon: '⚔️', desc: '+7 ATK' },
+            lucky_ring: { name: '💍 Кольцо удачи', price: 400, icon: '💍', desc: '+10% крит' }
+        };
+
+        const GEM_SHOP_ITEMS = {
+            mythic_sword: { name: '⚡ Мифический клинок', price: 25, icon: '⚡', desc: '+15 ATK, +5% крит' },
+            xp_booster: { name: '📗 Книга мудрости', price: 8, icon: '📗', desc: 'x2 опыта (10 боёв)' },
+            energy_refill: { name: '⚡ Кристалл', price: 3, icon: '⚡', desc: '+10 энергии' }
+        };
+
+        const DONATE_ITEMS = {
+            gold_100: { name: '💰 100 золота', price: 0.5, icon: '💰' },
+            gold_500: { name: '💰 500 золота', price: 2.0, icon: '💰' },
+            gems_10: { name: '💎 10 кристаллов', price: 1.0, icon: '💎' },
+            gems_50: { name: '💎 50 кристаллов', price: 4.0, icon: '💎' },
+            vip_7: { name: '👑 VIP 7 дней', price: 3.0, icon: '👑' },
+            starter_pack: { name: '🎁 Стартовый набор', price: 3.0, icon: '🎁' }
+        };
+
+        const CHESTS = {
+            bronze: { name: '🟫 Бронзовый', price: 5, gold: [50, 200], gems: [1, 3] },
+            silver: { name: '⬜ Серебряный', price: 15, gold: [200, 800], gems: [3, 8] },
+            golden: { name: '🟨 Золотой', price: 35, gold: [500, 2000], gems: [8, 20] }
+        };
+
+        // ==================== ЗАГРУЗКА ДАННЫХ ====================
+        async function loadUserData() {
+            try {
+                // Отправляем запрос к боту через Telegram WebApp
+                tg.sendData(JSON.stringify({
+                    action: 'get_user_data',
+                    user_id: userId
+                }));
+
+                // Ждем ответ от бота (придет в сообщении)
+                // В реальном приложении нужно настроить обработку ответа
+                
+                // Пока используем тестовые данные
+                userData = {
+                    id: userId,
+                    name: 'Герой',
+                    class: 'warrior',
+                    level: 1,
+                    xp: 0,
+                    xp_needed: 100,
+                    hp: 100,
+                    max_hp: 100,
+                    atk: 12,
+                    def: 10,
+                    crit: 5,
+                    gold: 50,
+                    gems: 0,
+                    energy: 10,
+                    max_energy: 10,
+                    wins: 0,
+                    losses: 0,
+                    dungeon_wins: 0,
+                    boss_kills: 0,
+                    elite_kills: 0,
+                    inventory: {},
+                    equipment: {},
+                    wheel_spins: 0,
+                    last_wheel: '',
+                    is_vip: false
+                };
+
+                updateUI();
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('main-content').style.display = 'block';
+
+            } catch (error) {
+                console.error('Error loading user data:', error);
+                showToast('❌ Ошибка загрузки данных');
+            }
+        }
+
+        // ==================== ОБНОВЛЕНИЕ ИНТЕРФЕЙСА ====================
+        function updateUI() {
+            if (!userData) return;
+
+            // Ресурсы
+            document.getElementById('player-name').textContent = userData.name;
+            document.getElementById('gold').textContent = userData.gold;
+            document.getElementById('gems').textContent = userData.gems;
+            document.getElementById('energy').textContent = `${userData.energy}/${userData.max_energy}`;
+
+            // Профиль
+            const classMap = {
+                warrior: { name: 'Воин', emoji: '⚔️' },
+                mage: { name: 'Маг', emoji: '🧙' },
+                archer: { name: 'Лучник', emoji: '🏹' },
+                assassin: { name: 'Ассасин', emoji: '🗡️' }
+            };
+            const cls = classMap[userData.class] || classMap.warrior;
+            document.getElementById('player-class-emoji').textContent = cls.emoji;
+            document.getElementById('player-class').textContent = cls.name;
+            
+            if (userData.is_vip) {
+                document.getElementById('player-vip').style.display = 'inline';
+            }
+
+            document.getElementById('player-level').textContent = userData.level;
+            document.getElementById('player-title').textContent = getTitle(userData.level);
+            document.getElementById('xp-current').textContent = userData.xp;
+            document.getElementById('xp-needed').textContent = userData.xp_needed;
+            document.getElementById('xp-progress').style.width = `${(userData.xp / userData.xp_needed) * 100}%`;
+
+            // Статы
+            document.getElementById('player-hp').textContent = `${userData.hp}/${userData.max_hp}`;
+            document.getElementById('player-atk').textContent = userData.atk;
+            document.getElementById('player-def').textContent = userData.def;
+            document.getElementById('player-crit').textContent = `${userData.crit}%`;
+
+            // Статистика
+            document.getElementById('player-wins').textContent = userData.wins;
+            document.getElementById('player-losses').textContent = userData.losses;
+            document.getElementById('player-bosses').textContent = userData.boss_kills;
+            document.getElementById('player-dungeons').textContent = userData.dungeon_wins;
+
+            // PvP
+            document.getElementById('pvp-wins').textContent = userData.wins;
+            document.getElementById('pvp-losses').textContent = userData.losses;
+
+            // Колесо
+            const today = new Date().toDateString();
+            document.getElementById('wheel-spins').textContent = userData.wheel_spins || 0;
+            const freeAvailable = userData.last_wheel !== today;
+            document.getElementById('wheel-free').innerHTML = freeAvailable ? '✅' : '❌';
+            document.getElementById('wheel-free-btn').disabled = !freeAvailable;
+
+            // Подземелья
+            updateDungeonsList();
+            
+            // Магазин
+            updateShop();
+            
+            // Экипировка
+            updateEquipment();
+        }
+
+        function getTitle(level) {
+            if (level >= 50) return '🌟 Бог войны';
+            if (level >= 40) return '⭐ Мифический герой';
+            if (level >= 30) return '🐉 Убийца драконов';
+            if (level >= 25) return '👑 Легенда';
+            if (level >= 20) return '💀 Каратель';
+            if (level >= 15) return '🔥 Разрушитель';
+            if (level >= 10) return '🛡️ Защитник';
+            if (level >= 5) return '⚔️ Воитель';
+            return '🌱 Новичок';
+        }
+
+        function updateDungeonsList() {
+            const dungeons = [
+                { id: 1, name: '🌲 Тёмный лес', min_lvl: 1, monsters: ['🐺 Волк', '🕷️ Паук', '👺 Гоблин'] },
+                { id: 2, name: '🏚️ Заброшенные руины', min_lvl: 5, monsters: ['💀 Скелет', '🧟 Зомби'] }
+            ];
+
+            let html = '<h4 class="mb-2">🗺️ Выберите подземелье</h4>';
+            
+            dungeons.forEach(d => {
+                const locked = userData.level < d.min_lvl;
+                html += `
+                    <div class="item-card" style="margin-bottom: 12px; ${locked ? 'opacity: 0.5;' : ''}">
+                        <div class="flex-between">
+                            <span class="item-name">${d.name}</span>
+                            <span>ур. ${d.min_lvl}</span>
+                        </div>
+                        <div class="flex gap-2 mt-2">
+                            <button class="btn btn-primary" style="flex: 1;" 
+                                    onclick="startBattle(${d.id}, 'monster')" 
+                                    ${locked ? 'disabled' : ''}>
+                                ⚔️ Монстр (1⚡)
+                            </button>
+                            <button class="btn" style="flex: 1;" 
+                                    onclick="startBattle(${d.id}, 'boss')" 
+                                    ${locked ? 'disabled' : ''}>
+                                👑 Босс (2⚡)
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            document.getElementById('dungeons-list').innerHTML = html;
+        }
+
+        function updateShop() {
+            // Магазин за золото
+            let goldHtml = '';
+            for (const [key, item] of Object.entries(SHOP_ITEMS)) {
+                goldHtml += `
+                    <div class="item-card" onclick="buyItem('${key}', 'gold')">
+                        <div class="item-icon">${item.icon}</div>
+                        <div class="item-name">${item.name}</div>
+                        <div class="item-price">${item.price}💰</div>
+                        <div class="item-desc">${item.desc}</div>
+                    </div>
+                `;
+            }
+            document.getElementById('shop-gold-items').innerHTML = goldHtml;
+
+            // Магазин за гемы
+            let gemsHtml = '';
+            for (const [key, item] of Object.entries(GEM_SHOP_ITEMS)) {
+                gemsHtml += `
+                    <div class="item-card" onclick="buyItem('${key}', 'gems')">
+                        <div class="item-icon">${item.icon}</div>
+                        <div class="item-name">${item.name}</div>
+                        <div class="item-gems">${item.price}💎</div>
+                        <div class="item-desc">${item.desc}</div>
+                    </div>
+                `;
+            }
+            document.getElementById('shop-gems-items').innerHTML = gemsHtml;
+
+            // Донат магазин
+            let donateHtml = '';
+            for (const [key, item] of Object.entries(DONATE_ITEMS)) {
+                donateHtml += `
+                    <div class="item-card" onclick="buyDonate('${key}')">
+                        <div class="item-icon">${item.icon}</div>
+                        <div class="item-name">${item.name}</div>
+                        <div class="item-price">$${item.price}</div>
+                    </div>
+                `;
+            }
+            document.getElementById('donate-items').innerHTML = donateHtml;
+        }
+
+        function updateEquipment() {
+            const slots = ['weapon', 'armor', 'accessory'];
+            const icons = { weapon: '⚔️', armor: '🛡️', accessory: '💍' };
+            
+            let html = '';
+            for (const slot of slots) {
+                const item = userData.equipment[slot];
+                const itemName = item ? (SHOP_ITEMS[item]?.name || GEM_SHOP_ITEMS[item]?.name || '???') : 'Пусто';
+                html += `
+                    <div class="stat-item" style="padding: 8px;">
+                        <div>${icons[slot]}</div>
+                        <div style="font-size: 11px;">${itemName}</div>
+                    </div>
+                `;
+            }
+            document.getElementById('equipment-preview').innerHTML = html;
+        }
+
+        // ==================== ПЕРЕКЛЮЧЕНИЕ ТАБОВ ====================
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll(`.tab`)[getTabIndex(tab)].classList.add('active');
+            
+            document.querySelectorAll('.tab-content').forEach(c => c.style.display = 'none');
+            document.getElementById(`${tab}-tab`).style.display = 'block';
+
+            document.querySelectorAll('.nav-item').forEach((item, i) => {
+                item.classList.toggle('active', i === getNavIndex(tab));
+            });
+        }
+
+        function getTabIndex(tab) {
+            const tabs = ['profile', 'dungeons', 'shop', 'pvp'];
+            return tabs.indexOf(tab);
+        }
+
+        function getNavIndex(tab) {
+            const tabs = ['profile', 'dungeons', 'wheel', 'shop', 'menu'];
+            return tabs.indexOf(tab);
+        }
+
+        function switchShopTab(type) {
+            document.querySelectorAll('#shop-tab .tab').forEach(t => t.classList.remove('active'));
+            if (type === 'gold') {
+                document.querySelector('#shop-tab .tab:first-child').classList.add('active');
+                document.getElementById('shop-gold-items').style.display = 'grid';
+                document.getElementById('shop-gems-items').style.display = 'none';
+            } else {
+                document.querySelector('#shop-tab .tab:last-child').classList.add('active');
+                document.getElementById('shop-gold-items').style.display = 'none';
+                document.getElementById('shop-gems-items').style.display = 'grid';
+            }
+        }
+
+        // ==================== МОДАЛЬНЫЕ ОКНА ====================
+        function openModal(id) {
+            document.getElementById(id).classList.add('active');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('active');
+        }
+
+        function openWheel() {
+            updateUI();
+            openModal('wheel-modal');
+        }
+
+        function openMenu() {
+            openModal('menu-modal');
+        }
+
+        function openInventory() {
+            showToast('📦 Инвентарь в разработке');
+        }
+
+        function showSection(section) {
+            showToast(`📋 Раздел "${section}" в разработке`);
+        }
+
+        // ==================== УВЕДОМЛЕНИЯ ====================
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.style.display = 'block';
+            
+            setTimeout(() => {
+                toast.style.display = 'none';
+            }, 3000);
+        }
+
+        // ==================== ИГРОВЫЕ ДЕЙСТВИЯ ====================
+        function healPlayer() {
+            if (userData.gold < 10) {
+                showToast('❌ Недостаточно золота!');
+                return;
+            }
+            if (userData.hp >= userData.max_hp) {
+                showToast('❤️ Здоровье полное!');
+                return;
+            }
+
+            const healAmount = Math.min(50, userData.max_hp - userData.hp);
+            userData.hp += healAmount;
+            userData.gold -= 10;
+
+            updateUI();
+            showToast(`❤️ +${healAmount} HP!`);
+
+            // Отправляем обновление боту
+            tg.sendData(JSON.stringify({
+                action: 'update_user',
+                data: { hp: userData.hp, gold: userData.gold }
+            }));
+        }
+
+        function buyEnergy() {
+            if (userData.gems < 3) {
+                showToast('❌ Недостаточно гемов!');
+                return;
+            }
+            if (userData.energy >= userData.max_energy) {
+                showToast('⚡ Энергия полная!');
+                return;
+            }
+
+            userData.energy = Math.min(userData.energy + 10, userData.max_energy);
+            userData.gems -= 3;
+
+            updateUI();
+            showToast('⚡ +10 энергии!');
+
+            tg.sendData(JSON.stringify({
+                action: 'update_user',
+                data: { energy: userData.energy, gems: userData.gems }
+            }));
+        }
+
+        function buyItem(itemKey, currency) {
+            const item = currency === 'gold' ? SHOP_ITEMS[itemKey] : GEM_SHOP_ITEMS[itemKey];
+            if (!item) return;
+
+            if (currency === 'gold' && userData.gold < item.price) {
+                showToast('❌ Недостаточно золота!');
+                return;
+            }
+            if (currency === 'gems' && userData.gems < item.price) {
+                showToast('❌ Недостаточно гемов!');
+                return;
+            }
+
+            if (currency === 'gold') {
+                userData.gold -= item.price;
+            } else {
+                userData.gems -= item.price;
+            }
+
+            updateUI();
+            showToast(`✅ Куплено: ${item.name}`);
+
+            tg.sendData(JSON.stringify({
+                action: 'buy_item',
+                item: itemKey,
+                type: currency
+            }));
+        }
+
+        function buyDonate(itemKey) {
+            const item = DONATE_ITEMS[itemKey];
+            if (!item) return;
+
+            tg.sendData(JSON.stringify({
+                action: 'create_invoice',
+                item: itemKey
+            }));
+
+            showToast('⏳ Создание счета...');
+        }
+
+        function openChest(type) {
+            const chest = CHESTS[type];
+            if (!chest) return;
+
+            if (userData.gems < chest.price) {
+                showToast('❌ Недостаточно гемов!');
+                return;
+            }
+
+            userData.gems -= chest.price;
+
+            const gold = Math.floor(Math.random() * (chest.gold[1] - chest.gold[0]) + chest.gold[0]);
+            const gems = Math.random() > 0.5 ? Math.floor(Math.random() * (chest.gems[1] - chest.gems[0]) + chest.gems[0]) : 0;
+
+            userData.gold += gold;
+            if (gems) userData.gems += gems;
+
+            updateUI();
+            showToast(`🎁 +${gold}💰 ${gems ? `+${gems}💎` : ''}`);
+
+            tg.sendData(JSON.stringify({
+                action: 'update_user',
+                data: { gold: userData.gold, gems: userData.gems }
+            }));
+        }
+
+        // ==================== БОЕВАЯ СИСТЕМА ====================
+        function startBattle(dungeonId, type) {
+            if (userData.energy < (type === 'boss' ? 2 : 1)) {
+                showToast('⚡ Недостаточно энергии!');
+                return;
+            }
+            if (userData.hp <= 1) {
+                showToast('❤️ Слишком мало HP!');
+                return;
+            }
+
+            // Создаем врага
+            const enemy = {
+                monster: { name: '🐺 Волк', hp: 30, atk: 5, gold: 10, xp: 15 },
+                boss: { name: '🐻 Лесной медведь', hp: 100, atk: 15, gold: 50, xp: 80 }
+            }[type];
+
+            currentBattle = {
+                enemy: { ...enemy, currentHp: enemy.hp },
+                type: type,
+                log: [`⚔️ Бой с ${enemy.name}!`]
+            };
+
+            userData.energy -= type === 'boss' ? 2 : 1;
+
+            document.getElementById('dungeons-list').style.display = 'none';
+            document.getElementById('battle-screen').style.display = 'block';
+            updateBattleUI();
+        }
+
+        function updateBattleUI() {
+            if (!currentBattle) return;
+
+            const enemy = currentBattle.enemy;
+            const enemyCurrent = enemy.currentHp;
+
+            document.getElementById('battle-enemy-icon').textContent = enemy.name.split(' ')[0];
+            document.getElementById('battle-enemy-name').textContent = enemy.name;
+            document.getElementById('battle-enemy-hp').textContent = enemyCurrent;
+            document.getElementById('battle-enemy-atk').textContent = enemy.atk;
+            document.getElementById('battle-enemy-hp-bar').style.width = `${(enemyCurrent / enemy.hp) * 100}%`;
+
+            document.getElementById('battle-player-hp').textContent = userData.hp;
+            document.getElementById('battle-player-atk').textContent = userData.atk;
+            document.getElementById('battle-player-hp-bar').style.width = `${(userData.hp / userData.max_hp) * 100}%`;
+
+            const logContainer = document.getElementById('battle-log');
+            logContainer.innerHTML = currentBattle.log.map(line => {
+                if (line.includes('КРИТ')) return `<p class="crit">${line}</p>`;
+                if (line.includes('Победа')) return `<p style="color: #10B981;">${line}</p>`;
+                return `<p>${line}</p>`;
+            }).join('');
+        }
+
+        function battleAttack() {
+            if (!currentBattle) return;
+
+            const enemy = currentBattle.enemy;
+
+            // Игрок атакует
+            const isCrit = Math.random() * 100 < userData.crit;
+            let playerDmg = Math.max(1, userData.atk - Math.floor(Math.random() * 3));
+            if (isCrit) {
+                playerDmg *= 2;
+                currentBattle.log.push(`🎯 КРИТ! -${playerDmg}`);
+            } else {
+                currentBattle.log.push(`⚔️ -${playerDmg}`);
+            }
+
+            enemy.currentHp -= playerDmg;
+
+            if (enemy.currentHp <= 0) {
+                // Победа
+                currentBattle.log.push(`🏆 Победа! +${enemy.gold}💰 +${enemy.xp}✨`);
+
+                userData.gold += enemy.gold;
+                userData.xp += enemy.xp;
+                if (currentBattle.type === 'boss') {
+                    userData.boss_kills++;
+                } else {
+                    userData.dungeon_wins++;
+                }
+
+                // Проверка уровня
+                while (userData.xp >= userData.xp_needed) {
+                    userData.xp -= userData.xp_needed;
+                    userData.level++;
+                    userData.xp_needed = Math.floor(100 * Math.pow(userData.level, 1.5));
+                    userData.max_hp += 10;
+                    userData.atk += 2;
+                    userData.def += 1;
+                    userData.hp = userData.max_hp;
+                    currentBattle.log.push(`🎉 Уровень ${userData.level}!`);
+                }
+
+                updateBattleUI();
+
+                setTimeout(() => {
+                    endBattle(true);
+                }, 2000);
+
+                return;
+            }
+
+            // Враг атакует
+            const enemyDmg = Math.max(1, enemy.atk - Math.floor(userData.def / 2) + Math.floor(Math.random() * 5) - 2);
+            userData.hp -= enemyDmg;
+            currentBattle.log.push(`${enemy.name} -${enemyDmg}`);
+
+            if (userData.hp <= 0) {
+                userData.hp = 1;
+                currentBattle.log.push(`💀 Поражение...`);
+
+                updateBattleUI();
+
+                setTimeout(() => {
+                    endBattle(false);
+                }, 2000);
+
+                return;
+            }
+
+            updateBattleUI();
+        }
+
+        function battleRun() {
+            currentBattle.log.push(`🏃 Сбежал с поля боя!`);
+            updateBattleUI();
+
+            setTimeout(() => {
+                endBattle(false);
+            }, 1000);
+        }
+
+        function endBattle(won) {
+            document.getElementById('dungeons-list').style.display = 'block';
+            document.getElementById('battle-screen').style.display = 'none';
+            
+            tg.sendData(JSON.stringify({
+                action: 'battle_result',
+                won: won,
+                enemy: currentBattle?.enemy
+            }));
+
+            currentBattle = null;
+            updateUI();
+
+            if (won) {
+                showToast('🎉 Победа!', 'success');
+            }
+        }
+
+        // ==================== PvP ====================
+        function startPvP() {
+            if (userData.energy < 2) {
+                showToast('⚡ Нужно 2 энергии!');
+                return;
+            }
+            if (userData.hp <= 5) {
+                showToast('❤️ Мало HP!');
+                return;
+            }
+
+            userData.energy -= 2;
+
+            const opponent = {
+                name: '👤 Странник',
+                hp: userData.max_hp + Math.floor(Math.random() * 30) - 15,
+                atk: userData.atk + Math.floor(Math.random() * 5) - 2,
+                currentHp: userData.max_hp + Math.floor(Math.random() * 30) - 15,
+                gold: 30 + Math.floor(Math.random() * 20),
+                xp: 20 + Math.floor(Math.random() * 10)
+            };
+
+            currentBattle = {
+                enemy: opponent,
+                type: 'pvp',
+                log: [`⚔️ PvP бой с ${opponent.name}!`]
+            };
+
+            document.getElementById('dungeons-list').style.display = 'none';
+            document.getElementById('battle-screen').style.display = 'block';
+            updateBattleUI();
+        }
+
+        // ==================== КОЛЕСО ФОРТУНЫ ====================
+        function spinWheel(type) {
+            const today = new Date().toDateString();
+
+            if (type === 'free') {
+                if (userData.last_wheel === today) {
+                    showToast('❌ Уже крутил сегодня!');
+                    return;
+                }
+                userData.last_wheel = today;
+            } else if (type === 'gems') {
+                if (userData.gems < 5) {
+                    showToast('❌ Нужно 5 гемов!');
+                    return;
+                }
+                userData.gems -= 5;
+            }
+
+            // Анимация
+            const wheel = document.getElementById('wheel-animation');
+            wheel.style.animation = 'spin 1s linear';
+            setTimeout(() => wheel.style.animation = '', 1000);
+
+            // Результат
+            const results = [
+                { type: 'gold', amount: 50, text: '💰 +50 золота!' },
+                { type: 'gold', amount: 150, text: '💰 +150 золота!' },
+                { type: 'gems', amount: 1, text: '💎 +1 гем!' },
+                { type: 'gems', amount: 3, text: '💎 +3 гема!' },
+                { type: 'xp', amount: 100, text: '✨ +100 опыта!' },
+                { type: 'energy', amount: 5, text: '⚡ +5 энергии!' },
+                { type: 'heal', text: '❤️ Полное исцеление!' },
+                { type: 'nothing', text: '😢 Не повезло...' }
+            ];
+
+            const result = results[Math.floor(Math.random() * results.length)];
+
+            // Применяем результат
+            if (result.type === 'gold') {
+                userData.gold += result.amount;
+                showToast(result.text);
+            } else if (result.type === 'gems') {
+                userData.gems += result.amount;
+                showToast(result.text);
+            } else if (result.type === 'xp') {
+                userData.xp += result.amount;
+                showToast(result.text);
+            } else if (result.type === 'energy') {
+                userData.energy = Math.min(userData.energy + result.amount, userData.max_energy);
+                showToast(result.text);
+            } else if (result.type === 'heal') {
+                userData.hp = userData.max_hp;
+                showToast(result.text);
+            } else {
+                showToast(result.text);
+            }
+
+            updateUI();
+
+            tg.sendData(JSON.stringify({
+                action: 'update_user',
+                data: {
+                    gold: userData.gold,
+                    gems: userData.gems,
+                    xp: userData.xp,
+                    energy: userData.energy,
+                    hp: userData.hp,
+                    last_wheel: userData.last_wheel
+                }
+            }));
+        }
+
+        // ==================== ЗАПУСК ====================
+        window.onload = function() {
+            // Инициализируем Telegram WebApp
+            if (tg) {
+                tg.ready();
+                tg.expand();
+                tg.setHeaderColor?.('#0A0F1E');
+            }
+
+            // Загружаем данные
+            loadUserData();
+        };
+    </script>
+</body>
+</html>
